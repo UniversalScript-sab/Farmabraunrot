@@ -1,0 +1,91 @@
+local player = game.Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+
+-- Create GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TeleportGui"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main draggable frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 150)
+frame.Position = UDim2.new(0.5, -110, 0.7, -75)
+frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+frame.Parent = screenGui
+
+-- Drag system
+local dragging = false
+local dragInput, mousePos, framePos
+
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        mousePos = input.Position
+        framePos = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - mousePos
+        frame.Position = UDim2.new(
+            framePos.X.Scale,
+            framePos.X.Offset + delta.X,
+            framePos.Y.Scale,
+            framePos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- Teleport function
+local function teleportToSlot(slotName)
+    local character = player.Character or player.CharacterAdded:Wait()
+    local root = character:WaitForChild("HumanoidRootPart")
+
+    local slots = workspace:WaitForChild("Slots")
+    local slot = slots:WaitForChild(slotName)
+    local zone = slot:WaitForChild("CollectionZone")
+    local children = zone:GetChildren()
+
+    local target = children[2]
+
+    if target and target:IsA("BasePart") then
+        root.CFrame = target.CFrame + Vector3.new(0, 3, 0)
+    else
+        warn("Target is missing or not a BasePart")
+    end
+end
+
+-- Button 1 (Slot 2)
+local button1 = Instance.new("TextButton")
+button1.Size = UDim2.new(1, -20, 0, 50)
+button1.Position = UDim2.new(0, 10, 0, 10)
+button1.Text = "Teleport to Slot 2"
+button1.Parent = frame
+
+button1.MouseButton1Click:Connect(function()
+    teleportToSlot("2")
+end)
+
+-- Button 2 (Slot 1)
+local button2 = Instance.new("TextButton")
+button2.Size = UDim2.new(1, -20, 0, 50)
+button2.Position = UDim2.new(0, 10, 0, 70)
+button2.Text = "Teleport to Slot 1"
+button2.Parent = frame
+
+button2.MouseButton1Click:Connect(function()
+    teleportToSlot("1")
+end)
